@@ -20,6 +20,27 @@ Only one NIST case fits, because the others use a context string, pre-hashing or
 
 For EIP-8355 (commit 54e1f09), call the precompile with `publicKey || signature || message`. Expect 1 for valid and 0 for invalid.
 
+## How to run
+
+With Node.js 20.19 or newer:
+
+```
+git clone https://github.com/C00K1E-dev/entropic-vault-mldsa65-test-vectors
+cd entropic-vault-mldsa65-test-vectors
+npm install
+npm run check
+```
+
+This checks all 277 cases against the public noble library. Expected output:
+
+```
+277 cases checked, 277 correct, 0 wrong
+```
+
+To test another verifier, such as a precompile or a Solidity contract, replace the body of `verify()` in `check.mjs` with a call to it. It must return true for a valid signature and false for an invalid one.
+
+This script does not rerun the ZKNox comparison or the 10,000 random cases. Those were run in our private contract project.
+
 ## Results
 
 Three paths were compared: the ZKNox Solidity verifier (ETHDILITHIUM, branch mldsa65-calldata, commit ccdc874), the noble library, and an EIP-8355 adapter calling a stand-in for the precompile.
@@ -30,6 +51,8 @@ Three paths were compared: the ZKNox Solidity verifier (ETHDILITHIUM, branch mld
 | Random and mutated cases | 10,000 (956 valid, 9,044 invalid) | 0 |
 
 Every known case also matched its expected answer.
+
+Random and mutated cases are generated signatures, most of them broken on purpose, to check that the verifiers also agree on unexpected input.
 
 ## Gas
 

@@ -1,0 +1,7 @@
+{
+  "name": "entropic-vault-mldsa65-test-vectors",
+  "private": true,
+  "type": "module",
+  "scripts": { "check": "node check.mjs" },
+  "dependencies": { "@noble/post-quantum": "0.7.1" }
+}
