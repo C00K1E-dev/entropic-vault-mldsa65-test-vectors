@@ -11,10 +11,10 @@ Unaudited research, testnet only.
 | Source | Cases |
 |---|---|
 | Wycheproof, ML-DSA-65 verify | 203 |
-| NIST ACVP-Server, ML-DSA sigVer | 1 |
+| NIST ACVP-Server, ML-DSA sigVer (an invalid case) | 1 |
 | Our own edge cases: malformed and unordered hints, out-of-range values, wrong lengths, altered keys | 73 |
 
-Each case has `id`, `publicKey` (standard FIPS 204 key), `message`, `signature` and `valid` (the expected answer). Some cases use wrong lengths on purpose.
+Each case has `id`, `publicKey` (standard FIPS 204 key), `message`, `signature` and `valid` (the expected answer). Some cases use wrong lengths on purpose. The 11 valid signatures among our own cases were made with the noble library. Some inputs are repeated, so there are 270 different inputs.
 
 Only one NIST case fits, because the others use a context string, pre-hashing or the internal interface, which the precompile proposals do not support.
 
@@ -37,42 +37,51 @@ This checks all 277 cases against the public noble library. Expected output:
 277 cases checked, 277 correct, 0 wrong
 ```
 
-To test another verifier, such as a precompile or a Solidity contract, replace the body of `verify()` in `check.mjs` with a call to it. It must return true for a valid signature and false for an invalid one.
+To run the same cases against the live ML-DSA-65 precompile on Radius mainnet, which follows draft EIP-8355 (no wallet and no transaction needed, about 90 seconds):
 
-This script does not rerun the ZKNox comparison or the 10,000 random cases. Those were run in our private contract project.
+```
+npm run check:radius
+```
+
+For another chain, set `RPC_URL` and `PRECOMPILE`. To test any other verifier, replace the body of `verify()` in `check.mjs` with a call to it.
+
+These scripts do not rerun the ZKNox comparison or the 10,000 random and mutated cases. Those ran in our contract project, which is not public yet, so for them this page only gives a summary.
 
 ## Results
 
-Three paths were compared: the ZKNox Solidity verifier (ETHDILITHIUM, branch mldsa65-calldata, commit ccdc874), the noble library, and an EIP-8355 adapter calling a stand-in for the precompile.
+All 277 cases gave the expected answer on each of these:
 
-| Set | Cases | Disagreements |
+| Verifier | Cases | Wrong answers |
 |---|---|---|
-| Known cases | 277 | 0 |
-| Random and mutated cases | 10,000 (956 valid, 9,044 invalid) | 0 |
+| ZKNox Solidity verifier (ETHDILITHIUM, branch mldsa65-calldata, commit ccdc874) | 277 | 0 |
+| noble library (@noble/post-quantum 0.7.1) | 277 | 0 |
+| Live precompile on Radius mainnet (`0x955A26C0040dCE3bab432D7BA987aEE9db98a4DA`), December 15, 2026 | 277 | 0 |
 
-Every known case also matched its expected answer.
+The raw Radius answers are in `results-radius-mainnet.json`.
 
-Random and mutated cases are generated signatures, most of them broken on purpose, to check that the verifiers also agree on unexpected input.
+ZKNox and noble were also compared on 10,000 random and mutated cases (956 valid, 9,044 invalid), with 0 disagreements. These are generated signatures, most of them broken on purpose, to check that the verifiers also agree on unexpected input. They were not run on Radius.
 
 ## Gas
 
-Measured on a local fork of Celo Sepolia, sending CELO to an address that already holds some.
+Measured on a local fork of Celo Sepolia, sending 0.001 CELO to an address that already holds some. The token transfer goes through CELO's ERC-20 contract.
 
-| | Solidity verifier | EIP-8355 price |
+| | Solidity verifier | Draft EIP-8355 price |
 |---|---|---|
-| Whole transfer | 1,403,520 | 180,642 |
-| validateUserOp | 1,275,927 | 53,157 |
-| ML-DSA-65 check | 1,196,844 | 14,482 |
-| Storing the public key, once | 8,664,451 | 506,409 |
+| CELO transfer | 1,391,298 | 172,519 |
+| ERC-20 token transfer | 1,404,164 | 175,586 |
+| validateUserOp (CELO transfer) | 1,266,319 | 47,432 |
+| ML-DSA-65 check (CELO transfer) | 1,192,961 | 14,482 |
+| Storing the public key, once | 8,664,451 | 506,433 |
 
-Public bundler (Pimlico, Celo Sepolia, Solidity verifier): two transfers included, at [1,464,101](https://celo-sepolia.blockscout.com/tx/0x47842f37b272b99fcbf684e12e335d52e1c804478e7fec27b2e59474e03c1da3) and [1,394,949](https://celo-sepolia.blockscout.com/tx/0x53363ef9321f36f52a8926aec78960a90e17462b6aa8b18bcb1d63721e14b03f) gas. Account creation was rejected without a reason. An operation with a wrong ML-DSA signature was refused.
+On Celo Sepolia itself, with the Solidity verifier, Pimlico's public bundler included a [CELO transfer](https://celo-sepolia.blockscout.com/tx/0x87916e49b98adeeb266ac13e31495f37c79daf364c5d7c5d5530673ce2da891e) at 1,398,725 gas and a [token transfer](https://celo-sepolia.blockscout.com/tx/0x249a5c4c476facf6bb99bfb3324eba48955b74c2671428d66944122b7f8e53ac) at 1,402,007 gas, after the verification gas limit was set by hand because the bundler's estimate was too low. It rejected account creation without giving a reason. It refused an operation with a wrong ML-DSA signature.
 
 ## Limits
 
-- No chain has the precompile yet. In the comparison, the stand-in uses noble for the cryptography, so the independent comparison is ZKNox against noble. In the gas test, the stand-in only charges the price and checks nothing.
-- The ZKNox verifier takes an expanded key computed off-chain. It accepts a specially crafted expansion with a signature made without the owner's ML-DSA key, so a wallet must recompute the expansion itself before anyone funds an account. A precompile that takes the standard key does not have this gap.
+- Celo has no ML-DSA precompile yet. The gas figures at the EIP-8355 price use a test contract that charges the draft price and does not check the signature. The EIP says its prices are provisional.
+- The ZKNox verifier received keys expanded off-chain by our own code, so that comparison covers the verifier together with our expansion code. A public key of the wrong length cannot be expanded, so in those few cases the ZKNox verifier was tested with an unusable key.
+- The ZKNox verifier takes an expanded key computed off-chain. The verifier accepts a specially crafted expansion with a signature made without the owner's ML-DSA key, so a wallet must recompute the expansion itself before anyone funds an account. A precompile that takes the standard key does not have this gap.
 
 ## Credits
 
-- Wycheproof vectors: https://github.com/C2SP/wycheproof, Apache License 2.0. Converted to the format above.
+- Wycheproof vectors: https://github.com/C2SP/wycheproof, Apache License 2.0 (see `LICENSE-wycheproof.txt`). Converted to the format above.
 - NIST vectors: https://github.com/usnistgov/ACVP-Server. Converted to the format above.

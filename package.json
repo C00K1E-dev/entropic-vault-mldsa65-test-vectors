@@ -2,6 +2,11 @@
   "name": "entropic-vault-mldsa65-test-vectors",
   "private": true,
   "type": "module",
-  "scripts": { "check": "node check.mjs" },
-  "dependencies": { "@noble/post-quantum": "0.7.1" }
+  "scripts": {
+    "check": "node check.mjs",
+    "check:radius": "node check-radius.mjs"
+  },
+  "dependencies": {
+    "@noble/post-quantum": "0.7.1"
+  }
 }
