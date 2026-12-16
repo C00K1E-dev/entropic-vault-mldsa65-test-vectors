@@ -4,9 +4,11 @@
   "type": "module",
   "scripts": {
     "check": "node check.mjs",
+    "check:keys": "node check-expansion.mjs",
     "check:radius": "node check-radius.mjs"
   },
   "dependencies": {
+    "@noble/hashes": "2.4.0",
     "@noble/post-quantum": "0.7.1"
   }
 }

@@ -1,5 +1,5 @@
 {
- "date": "2026-12-15T19:01:45.523509Z",
+ "date": "2026-12-16T16:34:50.451Z",
  "rpc": "https://rpc.radiustech.xyz",
  "chainId": 723487,
  "precompile": "0x955A26C0040dCE3bab432D7BA987aEE9db98a4DA",
@@ -1386,6 +1386,36 @@
   },
   {
    "id": "edge-signature-65-bytes",
+   "expected": false,
+   "output": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+   "id": "edge-context-pair-empty",
+   "expected": true,
+   "output": "0x0000000000000000000000000000000000000000000000000000000000000001"
+  },
+  {
+   "id": "edge-context-v1-label",
+   "expected": false,
+   "output": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+   "id": "edge-context-domain-label",
+   "expected": false,
+   "output": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+   "id": "edge-context-one-zero-byte",
+   "expected": false,
+   "output": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+   "id": "edge-context-255-bytes",
+   "expected": false,
+   "output": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+   "id": "edge-context-domain-moved-out-of-message",
    "expected": false,
    "output": "0x0000000000000000000000000000000000000000000000000000000000000000"
   }
